@@ -34,6 +34,7 @@ import com.youabsorb.mobile.domain.video.VideoRecognizer
 
 /** Displays the experimental assistant panel and collects invocation-time diagnostics. */
 class YouAbsorbVoiceSession(context: Context) : VoiceInteractionSession(context), SavedStateRegistryOwner {
+    private val playerGeometryContext = context.applicationContext
     private val registry = LifecycleRegistry(this)
     private val savedState = SavedStateRegistryController.create(this)
     override val lifecycle: Lifecycle get() = registry
@@ -153,7 +154,15 @@ class YouAbsorbVoiceSession(context: Context) : VoiceInteractionSession(context)
         if (videoId != null && captionText != null) {
             YouAbsorbVoiceInteractionService.capturedCaption.value = ConfirmedCaption(videoId, captionText)
         }
-        publishResult(recognition, scan.summary, scan.playerGeometry)
+        // Prefer YouTube's explicit player_view bounds. Some YouTube/device combinations
+        // omit that resource node but expose the rendered video surface in AssistStructure.
+        // In that case use a conservative surface rectangle with a controls buffer.
+        val playerGeometry = scan.playerGeometry ?: PlayerGeometryScanner
+            .inspect(playerGeometryContext, structure)
+            .let { report ->
+                report.player?.let { AssistPlayerGeometry(report.screen, it.rectangle) }
+            }
+        publishResult(recognition, scan.summary, playerGeometry)
     }
 
     private fun publishResult(

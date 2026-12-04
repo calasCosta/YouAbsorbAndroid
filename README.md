@@ -20,7 +20,7 @@ YouAbsorb Mobile is a native Kotlin and Jetpack Compose app for learning English
 - [ ] Caption recognition is implemented for a single assist snapshot, but no positive device case has been verified; visible-caption cases in the current test record returned unavailable.
 - [ ] Validate video identification and caption recognition across supported devices, YouTube versions, and playback states.
 - [ ] Establish automatic caption acquisition and reliable playback synchronization.
-- [ ] **Overlay behavior:** user-approved rule is to keep the launcher visible whenever YouTube is foreground; it may cover the player. The expanded panel prefers available space but uses an adaptive fallback that can cover video. Validate permission flow, launch, tap-to-expand, rotation/fullscreen, and dismissal when YouTube leaves foreground on device.
+- [ ] **Overlay behavior:** user-approved rule is to keep the launcher visible whenever YouTube is foreground. With measured player bounds, the expanded panel starts at the player's lower edge and fills the remaining safe display area. If Android/YouTube does not expose reliable geometry or the player reaches the screen bottom, an adaptive fallback may cover video. Validate permission flow, placement, tap-to-expand, rotation, and lifecycle on representative compatible devices.
 
 ### M2 — AI Assistant & Caption Vocabulary · Partially implemented
 

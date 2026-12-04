@@ -136,6 +136,10 @@ object AssistEvidenceScanner {
             appProvidedIntentUri = explicitIntentUri
         ), captionText = if (scanComplete && players == 1 && captionLines.size in 1..4) {
             captionLines.joinToString(" ")
-        } else null, playerGeometry = playerGeometry.takeIf { scanComplete && players == 1 })
+        } else null,
+            // Player bounds are usable once the explicit YouTube player_view node itself
+            // was read. Requiring the entire recommendations hierarchy to finish scanning
+            // can discard exact bounds merely because unrelated nodes exceeded MAX_NODES.
+            playerGeometry = playerGeometry.takeIf { players == 1 })
     }
 }

@@ -186,21 +186,44 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
         val usableBottom = bounds.bottom - insets.bottom
         val screen = PixelRect(usableLeft, usableTop, usableRight, usableBottom)
         val preferred = geometry?.takeIf {
+            // Assist bounds must cover the usable display, so truncated/multi-window
+            // geometry cannot accidentally place the panel against the wrong edge.
             it.window.left <= usableLeft && it.window.right >= usableRight &&
-                it.window.top <= it.player.top && it.window.bottom >= usableBottom
-        }?.let {
-            PlayerSafePlacement.calculate(
-                screen = bounds,
-                player = VerifiedPlayerBounds(it.player, "YouTube player_view in Android assist snapshot"),
-                insets = insets,
-                requiredHeightPx = (180 * resources.displayMetrics.density).roundToInt(),
-                fullscreen = false,
-                marginPx = 0
-            ) as? OverlayPlacement.Safe
-        }?.rectangle
+                it.window.top <= it.player.top && it.window.bottom >= usableBottom &&
+                it.player.bottom in (usableTop + 1) until usableBottom
+        }?.let { measured ->
+            val playerBottom = measured.player.top + measured.player.height
+            val availableHeight = usableBottom - playerBottom
+            if (availableHeight <= 0) {
+                null
+            } else {
+                val placement = PlayerSafePlacement.calculate(
+                    screen = bounds,
+                    player = VerifiedPlayerBounds(
+                        measured.player,
+                        "YouTube player_view in Android assist snapshot"
+                    ),
+                    insets = insets,
+                    requiredHeightPx = 1,
+                    fullscreen = false,
+                    marginPx = 0
+                ) as? OverlayPlacement.Safe
 
-        // Prefer the region below the player. Keep the panel available when geometry is
-        // absent or fullscreen leaves no space; the product accepts that it may cover video.
+                // Height is exactly screen bottom minus measured player bottom. Even a
+                // short remaining area stays anchored here instead of moving over video.
+                placement?.rectangle?.takeIf {
+                    it.left == usableLeft &&
+                        it.top == playerBottom &&
+                        it.right == usableRight &&
+                        it.bottom == usableBottom &&
+                        it.height == availableHeight
+                }
+            }
+        }
+
+        // If the OS/YouTube version withholds usable player bounds, or the measured player
+        // reaches the screen bottom (no remaining area), retain an adaptive bottom panel.
+        // This fallback may cover video because exact below-player placement is impossible.
         val fallbackFraction = if (screen.width >= screen.height) 0.78f else 0.56f
         val fallbackHeight = (screen.height * fallbackFraction).roundToInt()
             .coerceIn(1, screen.height.coerceAtLeast(1))
@@ -221,12 +244,6 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
             setViewTreeLifecycleOwner(this@FloatingAssistantService)
             setViewTreeSavedStateRegistryOwner(this@FloatingAssistantService)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setOnTouchListener { _, event ->
-                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                    vm.assistantExpanded = false
-                    true
-                } else false
-            }
             setContent {
                 val expanded = vm.assistantExpanded
                 var requestId by remember { mutableStateOf<String?>(null) }
@@ -333,7 +350,7 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
         if (panel != null) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
         panel?.rectangle?.height ?: WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        if (panel != null) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        if (panel != null) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
         else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
         PixelFormat.TRANSLUCENT
     ).apply {

@@ -26,7 +26,7 @@ As fases M2–M5 já têm protótipos ou código parcial. A ordem abaixo descrev
 **Regra aprovada pelo usuário (04/12/2026):** manter o launcher visível enquanto o YouTube estiver em primeiro plano e permitir que ele cubra o player. O painel expandido deve usar a área segura quando identificável e se adaptar com uma altura de fallback quando não houver geometria confiável; essa alternativa também pode cobrir o vídeo.
 
 - [x] Restaurar o serviço, controles, declarações do manifesto e inicialização do overlay opt-in; preservar a preferência habilitada entre inicializações.
-- [x] Implementar painel adaptável que abre ao toque mesmo sem geometria assist disponível, preferindo posicionamento abaixo do player quando há espaço.
+- [x] Implementar posicionamento independente de resolução/densidade: usar primeiro os limites reais de `player_view`; se ausentes, tentar a superfície de vídeo com margem conservadora; calcular a base como `player.top + player.height`, depois definir a altura do painel como `usableBottom - playerBottom` e ocupar toda a largura segura. Preencher qualquer altura positiva, mesmo pequena; usar fallback responsivo (pode cobrir vídeo) somente sem geometria confiável ou quando o player alcança o fim da tela. Qualquer altura positiva abaixo do player deve ser preenchida exatamente, mesmo que pequena.
 - [x] Compilar `:app:assembleDebug` e executar `:app:lintDebug` no build v0.5.4.
 - [x] Instalar v0.5.4 no Galaxy A14 (SM-A145R); Package Manager confirma versionCode 10, versionName `0.5.4-floating-assistant-debug` e declarações `SYSTEM_ALERT_WINDOW` e `PACKAGE_USAGE_STATS`. O opt-in e permissões concedidas ainda precisam ser confirmados na UI.
 - [ ] Com YouTube aberto, confirmar launcher automático em tela de vídeo, inclusive fullscreen; tocar e confirmar abertura do painel e disponibilidade de Chat/Transcript/Analysis sem crash.
@@ -34,7 +34,7 @@ As fases M2–M5 já têm protótipos ou código parcial. A ordem abaixo descrev
 - [ ] Confirmar que o overlay some ao sair do YouTube, bloquear a tela e reabrir YouTube; validar arraste e controles de fechar/parar.
 - [ ] Atualizar os critérios de aceite do README e anexar evidência atual do dispositivo.
 
-**Resultado G1.1:** reaberto após correção da intenção. O código restaurado e o build estão prontos; o gate permanece **pendente de validação física**. Não avançar para G1.2 antes de concluir essa lista.
+**Resultado G1.1:** permanece aberto. No reteste de 04/12/2026, YouTube estava visível no A14, o serviço estava em primeiro plano e as permissões estavam concedidas, mas não havia janela do launcher no `WindowManager`. O telefone bloqueou antes de revalidar o opt-in/reiniciar o serviço. Corrigir e repetir o cenário automático; não iniciar a aceitação G1.2 até todos os critérios acima passarem. Evidência: [M1_DEVICE_TEST_PLAN.md](M1_DEVICE_TEST_PLAN.md).
 
 ### G1.2 — Medir identificação do vídeo
 
@@ -52,7 +52,7 @@ As fases M2–M5 já têm protótipos ou código parcial. A ordem abaixo descrev
 - [ ] Validar associação ID/arquivo, idioma, cache, expiração, arquivo inválido, limpeza e ausência de mistura entre vídeos.
 - [ ] Para sincronização, obter posição confiável do vídeo atual e validar seek/troca/pausa. Até então, rotular o relógio como estimado/manual e não como sincronização automática.
 
-**Saída M1:** overlay não cobre o player; identificação tem precisão/cobertura documentadas para o escopo suportado; legendas e sincronização têm critérios e resultados reproduzíveis; permissões e falhas são compreensíveis.
+**Saída M1:** com geometria válida, painel começa no limite inferior medido do player e termina no fim da área útil; em fullscreen/sem geometria, o fallback de sobreposição aprovado é documentado. Identificação tem precisão/cobertura para o escopo suportado; legendas e sincronização têm critérios e resultados reproduzíveis; permissões e falhas são compreensíveis.
 
 ## G2 — Aceitar M2: vocabulário e assistente contextual
 
@@ -108,7 +108,7 @@ As fases M2–M5 já têm protótipos ou código parcial. A ordem abaixo descrev
 
 ## Bloqueadores conhecidos no início deste plano
 
-1. O botão flutuante pode cruzar o player e a geometria do painel vem de uma captura pontual.
+1. A geometria do player vem de uma captura pontual da AssistStructure; quando indisponível, o fallback responsivo pode cobrir o vídeo.
 2. Legendas visíveis falharam nos casos registrados em dezembro; ainda falta comprovar o caminho positivo.
 3. A identificação foi demonstrada em cenários específicos, não na matriz completa.
 4. Persistência, IA real, Firebase, backend, entitlements e release continuam pendentes.

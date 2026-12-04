@@ -2,7 +2,7 @@
 
 **User-approved behavior (December 4, 2026):** keep the launcher visible whenever official YouTube is foreground. The launcher/panel may cover the video. The expanded panel should prefer a safe exposed region when possible, then use an adaptive fallback when geometry is unavailable.
 
-**Current source/build:** v0.5.4 restores `FloatingAssistantService`, overlay and usage-access setup, and the tap-to-expand panel. `:app:assembleDebug` and `:app:lintDebug` passed. The APK installed successfully on the Galaxy A14; Package Manager reports versionCode 10, versionName `0.5.4-floating-assistant-debug`, and the overlay/usage-access declarations. Runtime permission grants, opt-in state, and visual behavior have not been verified; G1.1 remains open.
+**Current source/build:** v0.5.4 restores `FloatingAssistantService`, overlay and usage-access setup, and the tap-to-expand panel. Placement uses YouTube `player_view` bounds, then a conservative rendered-surface estimate, to align the panel top with the measured player bottom and fill all remaining safe display height, even when short; responsive fallback can overlap video only if geometry is unavailable or the player reaches the screen bottom. `:app:assembleDebug` and `:app:lintDebug` passed. The APK installed successfully on the Galaxy A14; Package Manager reports versionCode 10, versionName `0.5.4-floating-assistant-debug`, and the overlay/usage-access declarations. Runtime permission grants, opt-in state, and visual behavior have not been verified; G1.1 remains open.
 
 **Device target:** Galaxy A14 SM-A145R, Android 15, YouTube 21.47.483. v0.5.4 is installed at versionCode 10. Do not treat the historical v0.5.2 reports below as proof that the restored v0.5.4 panel expands or adapts correctly.
 
