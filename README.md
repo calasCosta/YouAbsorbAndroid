@@ -145,3 +145,4 @@ gradle :core:domain:test :core:data:test :core:network:test :app:assembleDebug
 - [Foundation acceptance checklist](docs/MODULE1_ACCEPTANCE.md)
 - [Original validation plan](docs/VALIDATION.md)
 - [M1 audit and device test procedure](docs/M1_AUDIT_AND_DEVICE_TEST.md)
+- [Plano de ação antes de avançar](docs/PLANO_DE_ACAO_ANTES_DE_AVANCAR.md)
