@@ -1,8 +1,52 @@
 # YouAbsorb Mobile
 
-**M0 is the verified baseline. M1 remains incomplete.** See the [M1 audit and device procedure](docs/M1_AUDIT_AND_DEVICE_TEST.md).
+YouAbsorb Mobile is a native Kotlin and Jetpack Compose app for learning English from YouTube videos. The floating assistant brings caption lookup and vocabulary saving into the YouTube experience.
 
-This build includes a gesture-triggered floating assistant preview. The window can cover part of the YouTube player or its controls. See the [M1 device procedure](docs/M1_AUDIT_AND_DEVICE_TEST.md).
+## Development milestones
+
+**December 4, 2026 · 1 of 6 milestones complete. Current priority is M1.**
+
+### M0 — Android Foundation · Complete
+
+- [x] Set up the modular Android app, shared Compose design system, navigation, and eight foundation screens.
+- [x] Build the debug APK and smoke-test navigation on a Pixel 9 emulator. [Foundation acceptance record](docs/MODULE1_ACCEPTANCE.md)
+
+### M1 — YouTube Integration & Overlay · In progress
+
+- [x] Implement Android assistant setup, a draggable YouTube launcher, and an overlay with Chat, Transcript, and Analysis tabs.
+- [x] Demonstrate exact video identification on a Samsung SM-A135F, including a fresh identification after changing videos. [Build and device notes](docs/M1_BUILD_AND_OVERLAY_STATUS.md)
+- [x] Import authorized VTT/SRT files, cache them locally, and load them when the video ID matches.
+- [x] Implement caption recognition from a single Android assist snapshot when YouTube exposes the caption text.
+- [ ] Validate video identification and caption recognition across supported devices, YouTube versions, and playback states.
+- [ ] Establish automatic caption acquisition and reliable playback synchronization.
+- [ ] **Enforce zero player overlap.** Keep the launcher and expanded panel outside the player throughout playback and layout changes, and hide them when safe placement cannot be verified. The current launcher can cross into the player, and the panel uses bounds from a single snapshot.
+
+### M2 — AI Assistant & Caption Vocabulary · Partially implemented
+
+- [x] Make recognized caption words tappable inside the overlay’s Transcript tab and preserve the full searchable transcript reader.
+- [x] Show the source sentence and a sample definition when available, offer offline pronunciation on supported devices, and save vocabulary in memory.
+- [ ] Connect contextual definitions and generated examples.
+- [ ] Connect video-grounded AI chat and automatic language analysis. Both tabs currently use sample data.
+
+### M3 — Learning System · Working prototype
+
+- [x] Implement vocabulary search, filters, notes, mastery updates, and basic Easy/Hard flashcard reviews in memory.
+- [x] Build the video history and progress screens, including the 28-day heatmap, with sample data.
+- [ ] Persist vocabulary, mastery, and review sessions and implement spaced-repetition scheduling.
+- [ ] Record actual video history and calculate progress and heatmap activity from learning records.
+
+### M4 — Backend & Monetization · Integration pending
+
+- [x] Define the backend interface and build prototype Account and Pro screens.
+- [ ] Connect Firebase Authentication, Firestore sync, and the existing YouAbsorb AI backend.
+- [ ] Enforce Free/Pro limits on the server and verify entitlements from Google Play Billing and existing Lemon Squeezy subscriptions.
+
+### M5 — Testing & Google Play Release · Early verification underway
+
+- [x] Record successful debug builds, lint, JVM tests, emulator smoke tests, and targeted physical-device experiments. [Audit and verification record](docs/M1_AUDIT_AND_DEVICE_TEST.md)
+- [ ] Complete release-wide automated tests, Android and YouTube compatibility checks, and overlay safety validation.
+- [ ] Complete security, privacy, and performance reviews.
+- [ ] Run a closed beta and release on Google Play.
 
 ## Historical release notes
 
@@ -95,10 +139,9 @@ gradle :core:domain:test :core:data:test :core:network:test :app:assembleDebug
 
 `./gradlew` delegates to the official wrapper when its JAR exists, otherwise to system Gradle. **The official wrapper JAR could not be downloaded in the authoring environment**, so it is not bundled; CI uses setup-gradle to install Gradle directly.
 
-## Scope and reality check
+## Project references
 
-This is **Module 1**, not the fully integrated app. Screens use explicit sample video data. Google Sign-In, real YouTube identification, device-level overlay, transcripts, AI, billing, and Firebase are **not connected**. The player-safe demo is a contained Compose layout, not a real overlay over YouTube.
-
-**Validation performed:** version-catalog and SDK consistency checks, offline project-structure checks, and local Kotlin compilation/smoke checks for JVM-only modules. **Not performed:** Gradle / Android SDK compilation, emulator/device launch, screenshot UI tests. The authoring environment cannot fetch dependencies or run Android Studio, so **APK build status remains unverified**.
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/MODULE1_ACCEPTANCE.md`](docs/MODULE1_ACCEPTANCE.md), and [`docs/VALIDATION.md`](docs/VALIDATION.md).
+- [Architecture](docs/ARCHITECTURE.md)
+- [Foundation acceptance checklist](docs/MODULE1_ACCEPTANCE.md)
+- [Original validation plan](docs/VALIDATION.md)
+- [M1 audit and device test procedure](docs/M1_AUDIT_AND_DEVICE_TEST.md)
