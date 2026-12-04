@@ -80,7 +80,7 @@ fun AccountScreen(vm: YouAbsorbViewModel) {
                 Spacer(Modifier.height(10.dp))
                 Text("Production Firebase sync, account deletion and permissions will be implemented separately.", fontSize = 11.sp, color = Muted)
             }
-            Text("YouAbsorb Mobile · M1 window feasibility 0.5.2", color = Muted, fontSize = 10.sp,
+            Text("YouAbsorb Mobile · M1 floating assistant", color = Muted, fontSize = 10.sp,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp))
         }
     }

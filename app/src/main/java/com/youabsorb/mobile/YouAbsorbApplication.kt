@@ -20,4 +20,5 @@ class AppContainer {
 
 class YouAbsorbApplication : Application() {
     val container: AppContainer by lazy { AppContainer() }
+
 }

@@ -1,6 +1,6 @@
 # YouAbsorb Mobile
 
-YouAbsorb Mobile is a native Kotlin and Jetpack Compose app for learning English from YouTube videos. The floating assistant brings caption lookup and vocabulary saving into the YouTube experience.
+YouAbsorb Mobile is a native Kotlin and Jetpack Compose app for learning English from YouTube videos. Android assistant diagnostics, local transcript research, and an opt-in floating assistant overlay for YouTube are available. The launcher can appear over the player, and the expanded panel may cover video content when no safe region is available.
 
 ## Development milestones
 
@@ -13,17 +13,18 @@ YouAbsorb Mobile is a native Kotlin and Jetpack Compose app for learning English
 
 ### M1 — YouTube Integration & Overlay · In progress
 
-- [x] Implement Android assistant setup, a draggable YouTube launcher, and an overlay with Chat, Transcript, and Analysis tabs.
+- [x] Implement Android assistant setup and headless invocation diagnostics.
+- [ ] Provide a draggable YouTube launcher and external Chat, Transcript, and Analysis panel. Source restored in v0.5.4; physical-device validation of automatic appearance, tap-to-expand, adaptation, and lifecycle is pending.
 - [x] Demonstrate exact video identification on a Samsung SM-A135F, including a fresh identification after changing videos. [Build and device notes](docs/M1_BUILD_AND_OVERLAY_STATUS.md)
 - [x] Import authorized VTT/SRT files, cache them locally, and load them when the video ID matches.
-- [x] Implement caption recognition from a single Android assist snapshot when YouTube exposes the caption text.
+- [ ] Caption recognition is implemented for a single assist snapshot, but no positive device case has been verified; visible-caption cases in the current test record returned unavailable.
 - [ ] Validate video identification and caption recognition across supported devices, YouTube versions, and playback states.
 - [ ] Establish automatic caption acquisition and reliable playback synchronization.
-- [ ] **Enforce zero player overlap.** Keep the launcher and expanded panel outside the player throughout playback and layout changes, and hide them when safe placement cannot be verified. The current launcher can cross into the player, and the panel uses bounds from a single snapshot.
+- [ ] **Overlay behavior:** user-approved rule is to keep the launcher visible whenever YouTube is foreground; it may cover the player. The expanded panel prefers available space but uses an adaptive fallback that can cover video. Validate permission flow, launch, tap-to-expand, rotation/fullscreen, and dismissal when YouTube leaves foreground on device.
 
 ### M2 — AI Assistant & Caption Vocabulary · Partially implemented
 
-- [x] Make recognized caption words tappable inside the overlay’s Transcript tab and preserve the full searchable transcript reader.
+- [x] Make recognized caption words tappable in the transcript panel and preserve the full searchable transcript reader.
 - [x] Show the source sentence and a sample definition when available, offer offline pronunciation on supported devices, and save vocabulary in memory.
 - [ ] Connect contextual definitions and generated examples.
 - [ ] Connect video-grounded AI chat and automatic language analysis. Both tabs currently use sample data.
@@ -54,7 +55,7 @@ YouAbsorb Mobile is a native Kotlin and Jetpack Compose app for learning English
 
 **First read:** [`docs/M1_V051_REGISTRATION_FIX.md`](docs/M1_V051_REGISTRATION_FIX.md).
 
-Changes: add mandatory voice-recognition service metadata, register a minimal no-audio recognition stub for older Android, and show a first-run Android assistant setup dialog. This may resolve the missing assistant-role chooser on devices that accept third-party assistants. It does **not** turn on the external YouTube overlay: real player bounds still cannot be verified, so it stays disabled to preserve the strict no-video-overlap requirement. Exact YouTube video identification and captions remain unverified. Run real-device tests before describing M1 as complete.
+Changes: add mandatory voice-recognition service metadata, register a minimal no-audio recognition stub for older Android, and show a first-run Android assistant setup dialog. This may resolve the missing assistant-role chooser on devices that accept third-party assistants. The v0.5.4 build restores the opt-in external YouTube overlay; it prefers safe placement but may cover the player, as approved by the user. Overlay behavior, exact video identification, and caption recognition still require current real-device verification. Run the device matrix before describing M1 as complete.
 
 ---
 
@@ -78,9 +79,9 @@ Native **Kotlin / Jetpack Compose Android Studio source project**, upgraded from
 - In-memory active context with expiry and invalidation on session hide/destroy; persisted **on-device diagnostics only** (status, video ID, evidence category, timestamp, reason).
 - Unit tests for URI parsing, failure states, conflicting IDs, and stale context.
 
-### Why the assistant window is intentionally invisible
+### Assistant session and floating overlay
 
-**The user's approved zero-player-overlap constraint applies now.** Module 4 must establish verified video-player geometry before any assistant UI can appear above YouTube. This implementation uses `setUiEnabled(false)` in the session, so invoking the assistant collects permitted context but **never draws over the video**. Return to the app's Settings screen to view the outcome. It is not yet the visual assistant overlay.
+The Android assistant invocation session uses `setUiEnabled(false)` and does not itself render a session window. Separately, the opt-in `FloatingAssistantService` draws a launcher over YouTube and expands to the assistant panel when tapped. The launcher/panel may cover the player, as approved by the user; the panel prefers an exposed area when available. G1.1 device validation is still pending.
 
 ### On-device validation
 
@@ -89,7 +90,7 @@ Native **Kotlin / Jetpack Compose Android Studio source project**, upgraded from
 3. Launch the official YouTube app, load a regular (not Shorts) video, and invoke the system assistant gesture.
 4. Return to YouAbsorb Settings and select **Refresh result**.
 5. Record status, source, device, Android version, YouTube version, and expected video ID in `docs/MODULE2_TEST_MATRIX.md`.
-6. Repeat with a second video, Shorts, YouTube home, and an unrelated app. Ensure no overlay appears over the video.
+6. Repeat with a second video, Shorts, YouTube home, and an unrelated app. Separately validate that the floating overlay tracks YouTube foreground and may cover video content.
 7. Change default assistant back from Android settings when finished.
 
 **Expected:** `VIDEO_UNKNOWN` or `CONTEXT_RESTRICTED` is a valid research result if YouTube does not expose a direct watch URL or activity identity. No background polling, broad accessibility access, OCR, transcript fetching, screen capture, or title guessing has been implemented. Exact automatic detection remains unverified on a real YouTube app. Module 2 is **implementation-ready for device research, not accepted as fully completed**.

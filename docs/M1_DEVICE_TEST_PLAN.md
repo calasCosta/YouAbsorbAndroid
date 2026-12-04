@@ -1,42 +1,37 @@
-# M1 — Real-device Verification
+# M1 — Real-device verification plan (v0.5.4)
 
-## Test A — assistant-service binding
+## G1.1 — Floating overlay
 
-1. Install **v0.5.0** (do not reuse old v0.4.0 results).
-2. Open **Account & Settings → Assistant setup** and select YouAbsorb as default assistant.
-3. Open a standard video in the official YouTube app. Invoke the assistant gesture.
-4. Return to **Account & Settings**, tap **Refresh result**.
-5. Verify one of `VIDEO_CONFIRMED`, `VIDEO_UNKNOWN`, `NOT_YOUTUBE` or `CONTEXT_RESTRICTED`; `AWAITING_CONTEXT` should transition to `CONTEXT_RESTRICTED` if no callback arrives within ~3 seconds.
-6. Record in your private test notes: Android version, manufacturer, YouTube version, role held, status, "structure/content/web URI/intent URI" booleans, node count, and correct video ID (if exposed).
+### Setup
+1. Install v0.5.4 and record device model, Android version, app version, and YouTube version.
+2. In Account & settings → Assistant setup, grant Display over other apps and Usage access, then enable the floating button.
+3. Confirm the opt-in remains enabled after closing and reopening YouAbsorb.
 
-Only test with your own video links as ground truth. Do not paste raw screen structures or other private content into bug reports.
+### Scenarios
+1. Open the official YouTube app and a regular portrait video. Confirm the launcher appears automatically without invoking the Android assistant.
+2. Tap the launcher. Confirm the panel opens immediately and exposes the Chat, Transcript, and Analysis tabs without a crash.
+3. Record panel position and whether it covers the player. Overlap is explicitly accepted. When usable player geometry leaves room, the panel should prefer the free area; when geometry is missing or unusable, verify the adaptive fallback.
+4. Repeat in landscape, fullscreen, and after rotating with the panel expanded. Confirm it remains usable and adapts to the new display size.
+5. Leave YouTube for Home and another app; confirm the launcher/panel disappear. Lock the device and verify it does not remain over the lock screen. Reopen YouTube and confirm it returns.
+6. Test moving the launcher, collapsing/closing the panel, and the notification Stop action.
 
-## Test B — exact video identity
+Record each outcome with timestamp, app version, device state, and a screenshot or concise observation. Do not capture account details or unrelated screen content.
 
-- Repeat the invocation on 10 distinct, standard playback videos; include similar titles and video changes.
-- Confirm the returned ID using the known watch URL for each video.
-- A visible video *title* or incidental watch URL in a comment is **not** an authoritative ID.
-- `VIDEO_UNKNOWN` means detection is not achieved, not a successful recognition.
+### G1.1 exit criteria
+Every scenario above must pass on the declared target device. A visible overlay over the player is a pass under the user-approved behavior. Missing launcher, tap that fails to expand, stale overlay outside YouTube, crash, or unusable panel is a failure. Do not proceed to G1.2 until the G1.1 evidence is recorded.
 
-## Test C — authorized transcripts
+## G1.2 — Video identity (resume only after G1.1 passes)
 
-1. From Settings open **M1 transcript research**.
-2. Enter the video ID associated with a permitted VTT/SRT file.
-3. Pick `testdata/authorized_caption_example.vtt` or your own authorized English captions with the file chooser.
-4. Confirm segment count and timestamp preview. Reopen the app and repeat to verify local cache persistence.
-5. Clear the cache and confirm the old content is removed.
+For each attempt, record fresh-invocation status, result, returned ID, expected ID, evidence source, and outcome. Confirm only when the exact ID matches the video actually playing.
 
-This verifies parsing and local storage only. **It does not satisfy the requirement to obtain captions automatically from YouTube.**
+1. Play a regular video opened through YouTube in-app navigation.
+2. Navigate from video A to B inside YouTube without opening a new external watch link; A's stale ID is a failure.
+3. Separately test a video opened by a known watch link.
+4. Test similar titles, Shorts, Home, Search, channel pages, and no active video. Never infer a standard video from title or incidental URLs.
+5. Test miniplayer, fullscreen, paused playback, rotation, an unrelated app, and restricted/omitted assist context.
 
-## Test D — safe geometry
+Repeat on each declared supported device and YouTube version. Track precision and eligible-video coverage separately in [MODULE2_TEST_MATRIX.md](MODULE2_TEST_MATRIX.md).
 
-1. Use the existing **simulated player demo** in the app, not the real YouTube application.
-2. Verify the chat panel appears below the simulated player in portrait.
-3. Switch to fullscreen/landscape; verify all assistant controls disappear.
-4. Run the JVM safe geometry smoke test and domain unit tests.
+## Captions and transcript
 
-**Do not enable an external floating window until you can reliably obtain actual player bounds** and test every display transition. The correct current behavior over the real YouTube app is no visible overlay.
-
-## Acceptance decision
-
-Treat M1 as **blocked** unless all three production-critical capabilities are observed on a device: correct video ID without manual sharing, compliant transcript access, and zero-overlap assistant placement. Failure in one area means the full milestone is incomplete.
+Caption recognition and playback synchronization remain separate open acceptance items. Do not mark them complete based on overlay visibility. Import authorized VTT/SRT files and verify ID association, cache behavior, malformed input, and no cross-video mixing using the existing transcript research procedure.

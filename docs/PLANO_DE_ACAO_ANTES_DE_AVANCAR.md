@@ -21,13 +21,20 @@ As fases M2–M5 já têm protótipos ou código parcial. A ordem abaixo descrev
 
 ## G1 — Aceitar M1: YouTube, contexto e posicionamento seguro
 
-### G1.1 — Impedir sobreposição até haver geometria confiável
+### G1.1 — Restaurar e validar o overlay flutuante de YouTube
 
-- [ ] Desativar a exibição do launcher/painel sobre YouTube enquanto a posição segura não puder ser comprovada.
-- [ ] Tratar como região protegida o player completo, controles, captions, miniplayer e mudanças de orientação/fullscreen; a geometria de uma única captura não basta.
-- [ ] Fazer um spike técnico delimitado para verificar se Android/YouTube fornecem geometria completa e atualizada durante mudanças de layout.
-- [ ] Se a geometria confiável não estiver disponível, registrar o no-go para overlay externo e manter o fluxo de transcript dentro do app. Não relaxar o requisito de zero sobreposição para passar o gate.
-- [ ] Validar que a UI não aparece quando falta evidência e que permissões revogadas, bloqueio de tela, rotação e retorno ao Home encerram/removem a janela.
+**Regra aprovada pelo usuário (04/12/2026):** manter o launcher visível enquanto o YouTube estiver em primeiro plano e permitir que ele cubra o player. O painel expandido deve usar a área segura quando identificável e se adaptar com uma altura de fallback quando não houver geometria confiável; essa alternativa também pode cobrir o vídeo.
+
+- [x] Restaurar o serviço, controles, declarações do manifesto e inicialização do overlay opt-in; preservar a preferência habilitada entre inicializações.
+- [x] Implementar painel adaptável que abre ao toque mesmo sem geometria assist disponível, preferindo posicionamento abaixo do player quando há espaço.
+- [x] Compilar `:app:assembleDebug` e executar `:app:lintDebug` no build v0.5.4.
+- [x] Instalar v0.5.4 no Galaxy A14 (SM-A145R); Package Manager confirma versionCode 10, versionName `0.5.4-floating-assistant-debug` e declarações `SYSTEM_ALERT_WINDOW` e `PACKAGE_USAGE_STATS`. O opt-in e permissões concedidas ainda precisam ser confirmados na UI.
+- [ ] Com YouTube aberto, confirmar launcher automático em tela de vídeo, inclusive fullscreen; tocar e confirmar abertura do painel e disponibilidade de Chat/Transcript/Analysis sem crash.
+- [ ] Verificar adaptação em retrato/paisagem, mudança de orientação e geometria ausente; registrar se o fallback cobre o player conforme permitido.
+- [ ] Confirmar que o overlay some ao sair do YouTube, bloquear a tela e reabrir YouTube; validar arraste e controles de fechar/parar.
+- [ ] Atualizar os critérios de aceite do README e anexar evidência atual do dispositivo.
+
+**Resultado G1.1:** reaberto após correção da intenção. O código restaurado e o build estão prontos; o gate permanece **pendente de validação física**. Não avançar para G1.2 antes de concluir essa lista.
 
 ### G1.2 — Medir identificação do vídeo
 

@@ -18,7 +18,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
-import android.widget.Toast
 import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -161,30 +160,57 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
 
     private data class PanelFrame(val rectangle: PixelRect, val topInsetOrigin: Int)
 
-    private fun panelFrame(geometry: AssistPlayerGeometry): PanelFrame? {
-        if (Build.VERSION.SDK_INT < 30) return null
-        val metrics = windows.currentWindowMetrics
-        val bounds = metrics.bounds
-        val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
-            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-        )
+    @Suppress("DEPRECATION")
+    private fun panelFrame(geometry: AssistPlayerGeometry?): PanelFrame {
+        val bounds: PixelRect
+        val insets: SafeInsets
+        if (Build.VERSION.SDK_INT >= 30) {
+            val metrics = windows.currentWindowMetrics
+            val rect = metrics.bounds
+            val systemInsets = metrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            bounds = PixelRect(rect.left, rect.top, rect.right, rect.bottom)
+            insets = SafeInsets(
+                systemInsets.left, systemInsets.top, systemInsets.right, systemInsets.bottom
+            )
+        } else {
+            val size = Point().also { windows.defaultDisplay.getSize(it) }
+            bounds = PixelRect(0, 0, size.x, size.y)
+            insets = SafeInsets()
+        }
+
         val usableLeft = bounds.left + insets.left
         val usableTop = bounds.top + insets.top
         val usableRight = bounds.right - insets.right
         val usableBottom = bounds.bottom - insets.bottom
-        if (geometry.window.left > usableLeft || geometry.window.right < usableRight ||
-            geometry.window.top > geometry.player.top || geometry.window.bottom < usableBottom
-        ) return null
+        val screen = PixelRect(usableLeft, usableTop, usableRight, usableBottom)
+        val preferred = geometry?.takeIf {
+            it.window.left <= usableLeft && it.window.right >= usableRight &&
+                it.window.top <= it.player.top && it.window.bottom >= usableBottom
+        }?.let {
+            PlayerSafePlacement.calculate(
+                screen = bounds,
+                player = VerifiedPlayerBounds(it.player, "YouTube player_view in Android assist snapshot"),
+                insets = insets,
+                requiredHeightPx = (180 * resources.displayMetrics.density).roundToInt(),
+                fullscreen = false,
+                marginPx = 0
+            ) as? OverlayPlacement.Safe
+        }?.rectangle
 
-        val placement = PlayerSafePlacement.calculate(
-            screen = PixelRect(bounds.left, bounds.top, bounds.right, bounds.bottom),
-            player = VerifiedPlayerBounds(geometry.player, "YouTube player_view in Android assist snapshot"),
-            insets = SafeInsets(insets.left, insets.top, insets.right, insets.bottom),
-            requiredHeightPx = (180 * resources.displayMetrics.density).roundToInt(),
-            fullscreen = false,
-            marginPx = 0
-        ) as? OverlayPlacement.Safe ?: return null
-        return PanelFrame(placement.rectangle, usableTop)
+        // Prefer the region below the player. Keep the panel available when geometry is
+        // absent or fullscreen leaves no space; the product accepts that it may cover video.
+        val fallbackFraction = if (screen.width >= screen.height) 0.78f else 0.56f
+        val fallbackHeight = (screen.height * fallbackFraction).roundToInt()
+            .coerceIn(1, screen.height.coerceAtLeast(1))
+        val rectangle = preferred ?: PixelRect(
+            usableLeft,
+            usableBottom - fallbackHeight,
+            usableRight,
+            usableBottom
+        )
+        return PanelFrame(rectangle, usableTop)
     }
 
     private fun showOverlay() {
@@ -210,11 +236,8 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
                 val recognition = observation?.recognition
                 val configuration = LocalConfiguration.current
                 val display = Triple(configuration.screenWidthDp, configuration.screenHeightDp, configuration.densityDpi)
-                var requestedDisplay by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
-                val panel = remember(expanded, observation, display, requestedDisplay) {
-                    if (expanded && display == requestedDisplay) {
-                        observation?.playerGeometry?.let(::panelFrame)
-                    } else null
+                val panel = remember(expanded, observation?.playerGeometry, display) {
+                    if (expanded) panelFrame(observation?.playerGeometry) else null
                 }
                 LaunchedEffect(expanded, requestId) {
                     if (expanded && requestId != null) {
@@ -226,24 +249,6 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
                     if (this@apply.isAttachedToWindow) {
                         windows.updateViewLayout(this@apply, windowParams(panel))
                     }
-                }
-                LaunchedEffect(expanded, panel, display, requestedDisplay, requestId, recognition?.status, timedOut) {
-                    if (!expanded || panel != null) return@LaunchedEffect
-                    val message = when {
-                        display != requestedDisplay -> "YouTube layout changed. Tap YouAbsorb again."
-                        requestId == null -> if (hasAssistantRole(this@FloatingAssistantService)) {
-                            "The Android assistant is unavailable. Try again in a moment."
-                        } else {
-                            "In YouAbsorb, open Account & settings → Assistant setup to set the default assistant."
-                        }
-                        observation?.playerGeometry != null ->
-                            "There’s not enough space for the panel. Exit fullscreen and tap again."
-                        timedOut || recognition?.status?.let { it != DetectionStatus.AWAITING_CONTEXT } == true ->
-                            "YouAbsorb couldn’t locate the player. Open a regular YouTube video outside fullscreen and try again."
-                        else -> return@LaunchedEffect
-                    }
-                    vm.assistantExpanded = false
-                    Toast.makeText(this@FloatingAssistantService, message, Toast.LENGTH_SHORT).show()
                 }
                 YouAbsorbTheme {
                     if (panel != null) {
@@ -288,7 +293,6 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
                         FloatingActionButton(
                             onClick = {
                                 vm.assistantTab = AssistantTab.TRANSCRIPT
-                                requestedDisplay = display
                                 requestId = YouAbsorbVoiceInteractionService.requestFloatingContext()
                                 vm.assistantExpanded = true
                             },

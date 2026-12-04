@@ -1,8 +1,10 @@
-# v0.5.2 — Build and Real-YouTube Overlay Status
+# M1 overlay status — v0.5.4
 
-**Current build:** The floating YouTube overlay and in-app transcript reader share the caption vocabulary card. The full searchable Transcript tab remains available.
+**User-approved behavior (December 4, 2026):** keep the launcher visible whenever official YouTube is foreground. The launcher/panel may cover the video. The expanded panel should prefer a safe exposed region when possible, then use an adaptive fallback when geometry is unavailable.
 
-**Passed locally:** Android debug assembly and unit-test tasks for the app and core domain.
+**Current source/build:** v0.5.4 restores `FloatingAssistantService`, overlay and usage-access setup, and the tap-to-expand panel. `:app:assembleDebug` and `:app:lintDebug` passed. The APK installed successfully on the Galaxy A14; Package Manager reports versionCode 10, versionName `0.5.4-floating-assistant-debug`, and the overlay/usage-access declarations. Runtime permission grants, opt-in state, and visual behavior have not been verified; G1.1 remains open.
+
+**Device target:** Galaxy A14 SM-A145R, Android 15, YouTube 21.47.483. v0.5.4 is installed at versionCode 10. Do not treat the historical v0.5.2 reports below as proof that the restored v0.5.4 panel expands or adapts correctly.
 
 **Historical test on a Samsung SM-A135F:** With YouAbsorb selected as the default assistant, tapping the floating button returned the exact ID from a known YouTube watch URL via an app-provided assist web URI. A fresh tap after a playback change returned a different ID. Google was restored as the default assistant after testing.
 
@@ -10,17 +12,17 @@
 
 
 
-**To verify scope:** YouAbsorb remains absent from YouTube’s Sharesheet. A user-invoked Android assist snapshot is examined without showing an assistant window.
+**To verify scope:** YouAbsorb remains absent from YouTube’s Sharesheet. The floating assistant is a separate opt-in overlay controlled through Android special access and appears based on YouTube foreground state.
 
-**To verify the floating overlay:** Open YouTube, tap the draggable logo, and open the Transcript tab. The panel may cover parts of YouTube because the player’s bounds are not continuously verified.
+**Overlay status:** Install and test the restored v0.5.4 service. Player overlap, including landscape fullscreen, is allowed by the user's explicit choice. Confirm that visibility tracks YouTube foreground and that tapping expands the panel.
 
 **To verify the transcript reader:** Open an imported transcript by video ID from Account & settings. Search for a caption, select text, and choose Look up selection. Verify the vocabulary card, offline pronunciation when available, and one-tap saving.
 
-**Current limitation:** Android assist supplies a snapshot and may omit caption nodes. The app reports unverified captions as unavailable and keeps matching imported transcripts accessible. Continuous caption updates and verified player-safe placement remain unavailable.
+**Current limitation:** Android assist supplies a snapshot and may omit caption nodes. The app reports unverified captions as unavailable and keeps matching imported transcripts accessible inside YouAbsorb. Continuous caption updates and reliable playback synchronization remain unavailable. Overlay behavior is source-implemented but awaits current device validation.
 
 **Playback timing test:** On the Samsung SM-A135F, the official YouTube media session reported playback position for the NASA test video. None of the published metadata fields contained its confirmed video ID. A session position alone cannot safely synchronize captions when playback changes.
 
-**M1 remaining work:** Automatic caption acquisition, reliable playback timing, and verified player-safe placement remain unresolved.
+**M1 remaining work:** Complete G1.1 overlay device validation before G1.2. Automatic caption acquisition (or explicit manual-import-only scope), reliable playback timing, broader video-identification coverage, and positive caption-recognition cases also remain unresolved.
 
 ## December 4, 2026 device validation
 

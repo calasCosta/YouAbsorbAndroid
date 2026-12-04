@@ -72,7 +72,7 @@ internal fun FloatingAssistantControls() {
         )
         if (!assistantReady) {
             Text(
-                "To open the panel, go to Default apps → Digital assistant app and select $appLabel.",
+                "Selecting $appLabel as the default assistant can provide extra context to the panel. The floating button itself opens without this role.",
                 style = MaterialTheme.typography.bodySmall
             )
             TextButton(onClick = {
@@ -84,7 +84,7 @@ internal fun FloatingAssistantControls() {
             }) { Text("Open default apps") }
         } else {
             Text(
-                "Open a video in YouTube outside fullscreen, then tap the floating button.",
+                "Open YouTube, including fullscreen playback, then tap the floating button. The panel may cover the video.",
                 style = MaterialTheme.typography.bodySmall
             )
         }
