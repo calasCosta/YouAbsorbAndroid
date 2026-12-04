@@ -21,3 +21,13 @@
 **Playback timing test:** On the Samsung SM-A135F, the official YouTube media session reported playback position for the NASA test video. None of the published metadata fields contained its confirmed video ID. A session position alone cannot safely synchronize captions when playback changes.
 
 **M1 remaining work:** Automatic caption acquisition, reliable playback timing, and verified player-safe placement remain unresolved.
+
+## December 4, 2026 device validation
+
+The current source built successfully with Gradle 8.13 and JDK 17. `:core:domain:test` passed. The Galaxy A13 used its installed `0.5.2-conditional-overlay-debug` build. The Galaxy A14 and Pixel 9 emulator used the freshly assembled build of the same version.
+
+- **Galaxy A13 (SM-A135F), Android 14, YouTube 21.47.483.** The overlay reported the exact ID `iG9CE55wbtY` during portrait playback with captions off, during playback with English captions visible, and when paused with an English caption visible. The Transcript tab reported “Displayed captions unavailable” in all three cases. The unavailable state was expected with captions off and failed both visible-caption cases. After opening `D9Ihs241zeg` through a second watch link and verifying the video had loaded, a fresh tap returned the new ID. In landscape fullscreen the launcher remained over the video. Tapping it did not open the expanded panel.
+- **Galaxy A14 (SM-A145R), Android 15, YouTube 21.47.483.** The overlay reported `iG9CE55wbtY` on the portrait watch page. It reported captions unavailable while a Portuguese caption was visibly rendered on the paused player. After opening the second watch link and invoking the overlay again, it reported `D9Ihs241zeg`. An English-track comparison remains pending on this device.
+- **Pixel 9 emulator, Android 16, YouTube 20.41.40.** The watch page loaded and the overlay reported `iG9CE55wbtY` after the sign-in prompt was dismissed. YouTube required sign-in for playback, so this result confirms watch-page identity only. Playback and caption recognition on this version remain unverified. Returning to Android Home removed the floating launcher.
+
+**Acceptance remains open.** The two phones returned the expected IDs for both linked videos. Visible captions were unavailable in all three directly observed caption cases. Those observations establish the user-visible failure. The current diagnostics do not show whether Android omitted the caption text or the scanner rejected the evidence. Remaining coverage includes playing video on a second YouTube release, in-app video switches without a new link, miniplayer and Shorts, YouTube surfaces without an active video, and caption-enabled playback across the supported device set.

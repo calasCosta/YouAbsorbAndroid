@@ -23,6 +23,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
@@ -261,7 +263,9 @@ class FloatingAssistantService : Service(), SavedStateRegistryOwner {
                         }
                         AssistantPanel(
                             vm = vm,
-                            modifier = Modifier.fillMaxSize().imePadding(),
+                            modifier = Modifier.fillMaxSize()
+                                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                                .imePadding(),
                             subtitle = when {
                                 videoId != null -> "Video ID: $videoId"
                                 requestId != null && !timedOut &&
